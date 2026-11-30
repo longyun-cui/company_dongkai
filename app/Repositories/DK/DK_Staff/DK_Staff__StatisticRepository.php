@@ -6268,8 +6268,7 @@ class DK_Staff__StatisticRepository {
 
 
             $total_data['staff_count'] += $v->staff_count;
-            $total_data['count__for__order_all'] += $v->count__for__order_all;
-            $total_data['count__for__order_accepted'] += $v->count__for__order_accepted;
+            $total_data['count__for__order_accepted_all'] += $v->count__for__order_accepted_all;
             $total_data['count__for__order_accepted_normal__from__okcc'] += $v->count__for__order_accepted_normal__from__okcc;
             $total_data['count__for__order_accepted_discount__from__okcc'] += $v->count__for__order_accepted_discount__from__okcc;
             $total_data['count__for__order_accepted_normal__from__lxy'] += $v->count__for__order_accepted_normal__from__lxy;
