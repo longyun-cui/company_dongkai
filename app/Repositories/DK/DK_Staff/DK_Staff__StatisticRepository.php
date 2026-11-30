@@ -6257,14 +6257,7 @@ class DK_Staff__StatisticRepository {
             else $order_list[$k]->group_name = '未分组';
 
 
-            $total_data['staff_count'] += $v->staff_count;
-            $total_data['count__for__order_accepted_normal__from__okcc'] += $v->count__for__order_accepted_normal__from__okcc;
-            $total_data['count__for__order_accepted_discount__from__okcc'] += $v->count__for__order_accepted_discount__from__okcc;
-            $total_data['count__for__order_accepted_normal__from__lxy'] += $v->count__for__order_accepted_normal__from__lxy;
-            $total_data['count__for__order_accepted_discount__from__lxy'] += $v->count__for__order_accepted_discount__from__lxy;
-            $total_data['count__for__order_accepted_normal__from__psy'] += $v->count__for__order_accepted_normal__from__psy;
-            $total_data['count__for__order_accepted_discount__from__psy'] += $v->count__for__order_accepted_discount__from__psy;
-            $total_data['count__for__order_accepted_all'] += (
+            $order_list[$k]->count__for__order_accepted_all = (
                 $v->count__for__order_accepted_normal__from__okcc +
                 $v->count__for__order_accepted_discount__from__okcc +
                 $v->count__for__order_accepted_normal__from__lxy +
@@ -6272,6 +6265,16 @@ class DK_Staff__StatisticRepository {
                 $v->count__for__order_accepted_normal__from__psy +
                 $v->count__for__order_accepted_discount__from__psy
             );
+
+
+            $total_data['staff_count'] += $v->staff_count;
+            $total_data['count__for__order_accepted_normal__from__okcc'] += $v->count__for__order_accepted_normal__from__okcc;
+            $total_data['count__for__order_accepted_discount__from__okcc'] += $v->count__for__order_accepted_discount__from__okcc;
+            $total_data['count__for__order_accepted_normal__from__lxy'] += $v->count__for__order_accepted_normal__from__lxy;
+            $total_data['count__for__order_accepted_discount__from__lxy'] += $v->count__for__order_accepted_discount__from__lxy;
+            $total_data['count__for__order_accepted_normal__from__psy'] += $v->count__for__order_accepted_normal__from__psy;
+            $total_data['count__for__order_accepted_discount__from__psy'] += $v->count__for__order_accepted_discount__from__psy;
+            $total_data['count__for__order_accepted_all'] += $v->count__for__order_accepted_all;
 
         }
 
