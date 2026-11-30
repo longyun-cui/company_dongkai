@@ -6071,6 +6071,228 @@ class DK_Staff__StatisticRepository {
         return datatable_response($order_list, $draw, $total);
     }
 
+    public function o1__statistic__production__team__v3($post_data)
+    {
+        $this->get_me();
+        $me = $this->me;
+
+        $the_date  = isset($post_data['time_date']) ? $post_data['time_date']  : date('Y-m-d');
+
+        // 工单统计
+        $query_order = DK_Common__Order::withTrashed()->select('creator_department_id','creator_team_id','creator_team_group_id','published_date')
+            ->addSelect(DB::raw("
+                    count(DISTINCT creator_id) as staff_count,
+                    count(IF(is_published = 1, TRUE, NULL)) as count__for__order_all,
+                    count(IF(created_source = 11 and inspected_result = '通过', TRUE, NULL)) as count__for__order_accepted_normal__from__okcc,
+                    count(IF(created_source = 11 and inspected_result = '折扣通过', TRUE, NULL)) as count__for__order_accepted_discount__from__okcc,
+                    count(IF(created_source = 12 and inspected_result = '通过', TRUE, NULL)) as count__for__order_accepted_normal__from__lxy,
+                    count(IF(created_source = 12 and inspected_result = '折扣通过', TRUE, NULL)) as count__for__order_accepted_discount__from__lxy,
+                    count(IF(created_source = 13 and inspected_result = '通过', TRUE, NULL)) as count__for__order_accepted_normal__from__psy,
+                    count(IF(created_source = 13 and inspected_result = '折扣通过', TRUE, NULL)) as count__for__order_accepted_discount__from__psy
+                "));
+
+
+        // 工单种类 []
+        if(isset($post_data['order_category']))
+        {
+            $order_category = (int)$post_data['order_category'];
+            if(!in_array($order_category,[-1]))
+            {
+                $query_order->where('order_category', $order_category);
+            }
+        }
+
+
+        // 部门
+        if(!empty($post_data['department']))
+        {
+            $department_id_int = intval($post_data['department']);
+            if(!in_array($department_id_int,[-1,0]))
+            {
+                $query_order->where('creator_department_id', $department_id_int);
+            }
+        }
+
+        // 团队-单选
+//        if(!empty($post_data['team']))
+//        {
+//            $team = intval($post_data['team']);
+//            if(!in_array($team,[-1,0]))
+//            {
+//                $query->where('dk_common__order.creator_team_id', $team);
+//            }
+//        }
+        // 团队-多选
+        if(!empty($post_data['team_list']) && count($post_data['team_list']) > 0)
+        {
+            $query_order->whereIn('creator_team_id', $post_data['team_list']);
+        }
+
+
+        // 客服部
+        if($me->staff_category == 41)
+        {
+            if($me->staff_position == 31)
+            {
+                // 根据部门查看
+                $query_order->where('creator_department_id', $me->department_id);
+            }
+            // 团队经理
+            else if($me->staff_position == 41)
+            {
+                // 根据部门查看
+                $query_order->where('creator_team_id', $me->team_id);
+            }
+            // 小组主管
+            else if($me->staff_position == 61)
+            {
+                // 根据部门查看
+                $query_order->where('creator_team_id', $me->team_id);
+                $query_order->where('creator_team_group_id', $me->team_group_id);
+            }
+            // 职员
+            else if($me->staff_position == 99)
+            {
+                // 根据部门查看
+                $query_order->where('id', $me->id);
+            }
+        }
+
+
+        // 时间
+        $time_type  = isset($post_data['time_type']) ? $post_data['time_type'] : '';
+        if($time_type == 'all')
+        {
+        }
+        else if($time_type == 'date')
+        {
+            $the_date  = isset($post_data['time_date']) ? $post_data['time_date'] : date('Y-m-d');
+            $query_order->where('published_date',$the_date);
+        }
+        else if($time_type == 'month')
+        {
+            $the_month  = isset($post_data['time_month']) ? $post_data['time_month'] : date('Y-m');
+            $the_month_timestamp = strtotime($the_month);
+
+            $the_month_start_date = date('Y-m-01',$the_month_timestamp); // 指定月份-开始日期
+            $the_month_ended_date = date('Y-m-t',$the_month_timestamp); // 指定月份-结束日期
+            $the_month_start_datetime = date('Y-m-01 00:00:00',$the_month_timestamp); // 本月开始时间
+            $the_month_ended_datetime = date('Y-m-t 23:59:59',$the_month_timestamp); // 本月结束时间
+            $the_month_start_timestamp = strtotime($the_month_start_datetime); // 指定月份-开始时间戳
+            $the_month_ended_timestamp = strtotime($the_month_ended_datetime); // 指定月份-结束时间戳
+
+            $query_order->whereBetween('published_date',[$the_month_start_date,$the_month_ended_date]);
+        }
+        else if($time_type == 'period')
+        {
+            if(!empty($post_data['date_start'])) $query_order->where('published_date', '>=', $post_data['date_start']);
+            if(!empty($post_data['date_ended'])) $query_order->where('published_date', '<=', $post_data['date_ended']);
+        }
+        else
+        {
+            $the_date  = isset($post_data['time_date']) ? $post_data['time_date'] : date('Y-m-d');
+            $query_order->where('published_date',$the_date);
+        }
+
+
+        $order_list = $query_order->groupBy('creator_department_id')->groupBy('creator_team_id')->groupBy('creator_team_group_id')->get();
+//        dd($order_list->toArray());
+
+
+        $total = count($order_list);
+
+        $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
+
+
+
+        $department_list = DK_Common__Department::select('id','name')->where('active',1)->get()->keyBy('id')->toArray();
+
+        $team_list = DK_Common__Team::select('id','name')->where('active',1)->get()->keyBy('id')->toArray();
+
+
+
+
+        $total_data = [];
+        $total_data['id'] = '统计';
+        $total_data['name'] = '--';
+        $total_data['creator_department_id'] = '';
+        $total_data['creator_team_id'] = '';
+        $total_data['creator_team_group_id'] = '';
+        $total_data['department_name'] = '统计';
+        $total_data['team_name'] = '统计';
+        $total_data['group_name'] = '统计';
+        $total_data['staff_count'] = 0;
+        $total_data['count__for__order_accepted_all'] = 0;
+        $total_data['count__for__order_accepted_normal__from__okcc'] = 0;
+        $total_data['count__for__order_accepted_discount__from__okcc'] = 0;
+        $total_data['count__for__order_accepted_normal__from__lxy'] = 0;
+        $total_data['count__for__order_accepted_discount__from__lxy'] = 0;
+        $total_data['count__for__order_accepted_normal__from__psy'] = 0;
+        $total_data['count__for__order_accepted_discount__from__psy'] = 0;
+
+
+        foreach ($order_list as $k => $v)
+        {
+
+            if(isset($department_list[$v->creator_department_id]))
+            {
+                $order_list[$k]->department_name = $department_list[$v->creator_department_id]['name'];
+            }
+            else $order_list[$k]->department_name = '';
+
+            if(isset($team_list[$v->creator_team_id]))
+            {
+                $order_list[$k]->team_name = $team_list[$v->creator_team_id]['name'];
+            }
+            else $order_list[$k]->team_name = '';
+
+            if($v->creator_team_group_id > 0)
+            {
+                if(isset($team_list[$v->creator_team_group_id]))
+                {
+                    $order_list[$k]->group_name = $team_list[$v->creator_team_group_id]['name'];
+                }
+                else $order_list[$k]->group_name = '';
+            }
+            else $order_list[$k]->group_name = '未分组';
+
+
+            $order_list[$k]->count__for__order_accepted_all = (
+                $v->count__for__order_accepted_normal__from__okcc +
+                $v->count__for__order_accepted_discount__from__okcc +
+                $v->count__for__order_accepted_normal__from__lxy +
+                $v->count__for__order_accepted_discount__from__lxy +
+                $v->count__for__order_accepted_normal__from__psy +
+                $v->count__for__order_accepted_discount__from__psy
+            );
+
+
+            $total_data['staff_count'] += $v->staff_count;
+            $total_data['count__for__order_all'] += $v->count__for__order_all;
+            $total_data['count__for__order_accepted'] += $v->count__for__order_accepted;
+            $total_data['count__for__order_accepted_normal__from__okcc'] += $v->count__for__order_accepted_normal__from__okcc;
+            $total_data['count__for__order_accepted_discount__from__okcc'] += $v->count__for__order_accepted_discount__from__okcc;
+            $total_data['count__for__order_accepted_normal__from__lxy'] += $v->count__for__order_accepted_normal__from__lxy;
+            $total_data['count__for__order_accepted_discount__from__lxy'] += $v->count__for__order_accepted_discount__from__lxy;
+            $total_data['count__for__order_accepted_normal__from__psy'] += $v->count__for__order_accepted_normal__from__psy;
+            $total_data['count__for__order_accepted_discount__from__psy'] += $v->count__for__order_accepted_discount__from__psy;
+            $total_data['count__for__order_accepted_all'] += (
+                $v->count__for__order_accepted_normal__from__okcc +
+                $v->count__for__order_accepted_discount__from__okcc +
+                $v->count__for__order_accepted_normal__from__lxy +
+                $v->count__for__order_accepted_discount__from__lxy +
+                $v->count__for__order_accepted_normal__from__psy +
+                $v->count__for__order_accepted_discount__from__psy
+            );
+
+        }
+
+
+        $order_list[] = $total_data;
+
+        return datatable_response($order_list, $draw, $total);
+    }
+
     public function o1__statistic__production__order__rejected($post_data)
     {
         $this->get_me();

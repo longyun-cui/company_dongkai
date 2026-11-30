@@ -151,6 +151,7 @@
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.department.statistic-production-department')
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team')
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team-v2')
+    @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team-v3')
     {{--生产--}}
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.order.statistic-production-order-rejected')
 
@@ -434,6 +435,7 @@
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.department.statistic-production-department-datatable')
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team-datatable')
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team-v2-datatable')
+    @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.team.statistic-production-team-v3-datatable')
     {{--生产--}}
     @include(env('DK_STAFF__TEMPLATE').'component.statistic.production.order.statistic-production-order-rejected-datatable')
 
