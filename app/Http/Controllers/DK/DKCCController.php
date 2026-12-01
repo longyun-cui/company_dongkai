@@ -1716,7 +1716,9 @@ class DKCCController extends Controller
         {
 //            return $this->repo->v1_operate_api_OKCC_receiving_result_by_billing(request()->all());
             // 2025-12-27
-            return $this->repo->v2_operate_api_OKCC_receiving_result_by_billing(request()->all());
+//            return $this->repo->v2_operate_api_OKCC_receiving_result_by_billing(request()->all());
+            // 2026-12-01
+            return $this->repo->v3_operate_api_OKCC_receiving_result_by_billing(request()->all());
         }
         else if($api_type == 'clientMark')
         {
@@ -1736,15 +1738,19 @@ class DKCCController extends Controller
     // 【API】PSY 磐石云
     public function operate_api_PSY_receiving_result()
     {
-        return $this->repo->v1_operate_api_PSY_receiving_result(request()->all());
+//        return $this->repo->v1_operate_api_PSY_receiving_result(request()->all());
+        // 2026-12-01
+        return $this->repo->v2_operate_api_PSY_receiving_result(request()->all());
     }
 
 
-
-
-
-
-
+    // 【API】导出话单
+    public function operate_call_bill__export()
+    {
+//        return $this->repo->v1_operate_api_PSY_receiving_result(request()->all());
+        // 2026-12-01
+        return $this->repo->v1_operate_call_bill__export(request()->all());
+    }
 
 
 

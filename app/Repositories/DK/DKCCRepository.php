@@ -20,6 +20,7 @@ use App\Models\DK_CC\DK_CC_Call_Statistic;
 use App\Models\DK_CC\DK_CC_API_Received_From_OKCC;
 use App\Models\DK_CC\DK_CC_API_Received_From_LXY;
 use App\Models\DK_CC\DK_CC_API_Received_From_PSY;
+use App\Models\DK_CC\DK_CC_API_Call_Bill;
 
 use App\Models\DK\DK_Department;
 use App\Models\DK\DK_District;
@@ -53,6 +54,8 @@ use App\Models\DK\DK_Common\DK_Common__Order__Exception;
 use App\Models\DK\DK_Common\DK_Common__Staff;
 
 use App\Repositories\Common\CommonRepository;
+
+use App\Jobs\DK\DK_API_PSY_Insert_Call_Bill_Job;
 
 use Response, Auth, Validator, DB, Exception, Cache, Blade, Carbon, DateTime;
 use QrCode, Excel;
@@ -23504,6 +23507,71 @@ EOF;
 
 
     }
+    public function v3_operate_api_OKCC_receiving_result_by_billing($post_data)
+    {
+
+        $notify = $post_data['notify'];
+        $call_data = $notify;
+        $call_data['call_date'] = $call_data['startTime'];
+
+        unset($call_data['type']);
+
+
+
+        // 启动数据库事务
+        DB::beginTransaction();
+        try
+        {
+
+            $call_insert_data['session'] = $notify['session'];
+            $call_insert_data['callee'] = $notify['callee'];
+            $call_insert_data['call_date'] = $notify['startTime'];
+            $call_insert_data['timeLength'] = $notify['timeLength'];
+            $call_insert_data['taskID'] = $notify['taskID'];
+            $call_insert_data['taskName'] = $notify['taskName'];
+
+            $call_current = new DK_CC_Call_Record_Current;
+            $bool_crc = $call_current->fill($call_insert_data)->save();
+            if(!$bool_crc) throw new Exception("DK_CC_Call_Record_Current--insert--fail");
+
+
+            $call_date = date('Ymd', strtotime($notify['startTime']));
+
+            $call_bill_insert_data['sourceFrom'] = 'OKCC';
+            $call_bill_insert_data['session'] = $notify['session'];
+            $call_bill_insert_data['callee'] = $notify['callee'];
+            $call_bill_insert_data['callDate'] = $notify['startTime'];
+            $call_bill_insert_data['startTime'] = $notify['startTime'];
+            $call_bill_insert_data['timeLength'] = $notify['timeLength'];
+            $call_bill_insert_data['hangupCause'] = $notify['releaseCause'];
+
+            $call_bill = (new DK_CC_API_Call_Bill)->setTable('dk_cc_api_call_bill_' . $call_date);
+            $bool_cb = $call_bill->fill($call_bill_insert_data)->save();
+            if(!$bool_cb) throw new Exception("DK_CC_API_Call_Bill--insert--fail");
+
+
+            DB::commit();
+
+            $return['result']['error'] = 0;
+            $return['result']['msg'] = '';
+            return json_encode($return);
+
+        }
+        catch (Exception $e)
+        {
+            DB::rollback();
+//            $msg = '操作失败，请重试！';
+            $msg = $e->getMessage();
+//            exit($e->getMessage());
+//            return response_fail([],$msg);
+
+            $return['result']['error'] = 1;
+            $return['result']['msg'] = $msg;
+            return json_encode($return);
+        }
+
+
+    }
 
     // 【API】接收-客户资料
     public function v1_operate_api_OKCC_receiving_result_by_clientMark($post_data)
@@ -24665,6 +24733,166 @@ EOF;
 
 
 
+    }
+    public function v2_operate_api_PSY_receiving_result($post_data)
+    {
+//        dd($post_data);
+
+        // 启动数据库事务
+        DB::beginTransaction();
+        try
+        {
+            $insert_data['content'] = json_encode($post_data);
+            $mine = new DK_CC_API_Received_From_PSY;
+            $bool_c = $mine->fill($insert_data)->save();
+
+            $data_list = $post_data['data'];
+            foreach ($data_list as $data)
+            {
+//                if($data['status'] != 4)
+                if(!in_array($data['status'],[4,5]))
+                {
+                    continue;
+                }
+
+                $phone_number = $data['telephone'];
+                $api_staffNo = $data['extno'];
+                if(!$api_staffNo)
+                {
+                    continue;
+                }
+
+
+                $staff = DK_Common__Staff::with([])->where('psy_staffNo',$api_staffNo)->orderBy('id','desc')->first();
+                if(!$staff)
+                {
+//                    $return['result']['error'] = 1;
+//                    $return['result']['msg'] = '该坐席未绑定员工！';
+//                    return json_encode($return);
+                    continue;
+                }
+
+
+                $order_where['creator_id'] = $staff->id;
+                $order_where['client_phone'] = $phone_number;
+                $todayStart = strtotime("today");
+                $order = DK_Common__Order::select('*')->where($order_where)->where('created_at','>',$todayStart)->orderby('id','desc')->first();
+                if($order)
+                {
+//                    $return['result']['error'] = 1;
+//                    $return['result']['msg'] = '该号码当日已录单！';
+//                    return json_encode($return);
+                    continue;
+                }
+                else
+                {
+                    if($data['status'] == 4)
+                    {
+                        $order_insert_data["order_category"] = 1;
+                    }
+                    else if($data['status'] == 5)
+                    {
+                        $order_insert_data["order_category"] = 11;
+                    }
+                    else
+                    {
+                        $order_insert_data["order_category"] = 1;
+                    }
+                    $order_insert_data["created_type"] = 99;
+                    $order_insert_data["created_source"] = 13;
+                    $order_insert_data["active"] = 1;
+                    $order_insert_data["creator_id"] = $staff->id;
+                    $order_insert_data["creator_company_id"] = $staff->company_id;
+                    $order_insert_data["creator_department_id"] = $staff->department_id;
+                    $order_insert_data["creator_team_id"] = $staff->team_id;
+                    $order_insert_data["creator_team_sub_id"] = $staff->team_sub_id;
+                    $order_insert_data["creator_team_group_id"] = $staff->team_group_id;
+                    $order_insert_data["creator_team_unit_id"] = $staff->team_unit_id;
+                    $order_insert_data["client_phone"] = $phone_number;
+
+
+                    $file = [];
+                    if(!empty($data['record_file']))
+                    {
+                        $file[] = 'https://ai37.psycall.cn/proxy?url='.$data['record_file'];
+                        $order_insert_data["recording_address_list"] = json_encode($file);
+                    }
+
+                    $mine = new DK_Common__Order;
+                    $bool_o = $mine->fill($order_insert_data)->save();
+                    if(!$bool_o) throw new Exception("DK_Common__Order--insert--fail");
+                }
+
+            }
+
+            DB::commit();
+
+
+            DK_API_PSY_Insert_Call_Bill_Job::dispatch($mine->id);
+
+            $return['result']['error'] = 0;
+            $return['result']['msg'] = '';
+            return json_encode($return);
+
+        }
+        catch (Exception $e)
+        {
+            DB::rollback();
+//            $msg = '操作失败，请重试！';
+            $msg = $e->getMessage();
+//            exit($e->getMessage());
+//            return response_fail([],$msg);
+
+            $return['result']['error'] = 1;
+            $return['result']['msg'] = $msg;
+            return json_encode($return);
+        }
+
+
+
+
+    }
+
+
+
+    public function v1_operate_call_bill__export($post_data)
+    {
+        $call_date = $post_data['date'];
+        $fileName = 'call_bill_' . $call_date . '_' . date('His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'X-Accel-Buffering'   => 'no',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
+        ];
+
+        $callback = function() use ($call_date) {
+            set_time_limit(0);
+
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['呼叫渠道', '手机号', '呼叫时间', '通话时长', '挂断原因']);
+
+            (new DK_CC_API_Call_Bill)->setTable('dk_cc_api_call_bill_' . $call_date)->orderBy('id')
+                ->chunkById(1000, function ($bill_list) use ($handle) {
+                    foreach ($bill_list as $bill) {
+                        fputcsv($handle, [
+                            $bill->sourceFrom,
+                            $bill->callee,
+                            $bill->startTime,
+                            $bill->timeLength,
+                            $bill->hangupCause,
+                        ]);
+                    }
+
+                    flush();
+                });
+
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
 
