@@ -65,7 +65,6 @@ class DK_API_PSY_Insert_Call_Bill_Job implements ShouldQueue
             foreach ($data_list as $data)
             {
                 $call_date = date('Ymd', strtotime($data['start_stamp']));
-                $call_date = date('Ymd', strtotime('2026-12-01 11:52:14'));
 
                 $call_bill_insert_data['sourceFrom'] = 'PSY';
                 $call_bill_insert_data['session'] = $data['uuid'];
