@@ -23524,16 +23524,20 @@ EOF;
         try
         {
 
-            $call_insert_data['session'] = $notify['session'];
-            $call_insert_data['callee'] = $notify['callee'];
-            $call_insert_data['call_date'] = $notify['startTime'];
-            $call_insert_data['timeLength'] = $notify['timeLength'];
-            $call_insert_data['taskID'] = $notify['taskID'];
-            $call_insert_data['taskName'] = $notify['taskName'];
+            $timeLength = $notify['timeLength'];
+            if($timeLength > 0)
+            {
+                $call_insert_data['session'] = $notify['session'];
+                $call_insert_data['callee'] = $notify['callee'];
+                $call_insert_data['call_date'] = $notify['startTime'];
+                $call_insert_data['timeLength'] = $notify['timeLength'];
+                $call_insert_data['taskID'] = $notify['taskID'];
+                $call_insert_data['taskName'] = $notify['taskName'];
 
-            $call_current = new DK_CC_Call_Record_Current;
-            $bool_crc = $call_current->fill($call_insert_data)->save();
-            if(!$bool_crc) throw new Exception("DK_CC_Call_Record_Current--insert--fail");
+                $call_current = new DK_CC_Call_Record_Current;
+                $bool_crc = $call_current->fill($call_insert_data)->save();
+                if(!$bool_crc) throw new Exception("DK_CC_Call_Record_Current--insert--fail");
+            }
 
 
             $call_date = date('Ymd', strtotime($notify['startTime']));
@@ -24955,7 +24959,8 @@ EOF;
 
     public function v1_operate_call_bill__export($post_data)
     {
-        $call_date = $post_data['date'];
+//        $call_date = $post_data['date'];
+        $call_date = date('Ymd', strtotime($post_data['date']));
         $fileName = 'call_bill_' . $call_date . '_' . date('His') . '.csv';
 
         $headers = [
