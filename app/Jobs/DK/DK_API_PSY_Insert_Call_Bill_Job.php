@@ -71,7 +71,7 @@ class DK_API_PSY_Insert_Call_Bill_Job implements ShouldQueue
                 $call_bill_insert_data['callee'] = $data['telephone'];
                 $call_bill_insert_data['callDate'] = $data['start_stamp'];
                 $call_bill_insert_data['startTime'] = $data['start_stamp'];
-                $call_bill_insert_data['timeLength'] = $data['duration'];
+                $call_bill_insert_data['timeLength'] = $data['billsec'];
                 $call_bill_insert_data['hangupCause'] = $data['hangup_cause'];
 
                 $call_bill = (new DK_CC_API_Call_Bill)->setTable('dk_cc_api_call_bill_' . $call_date);
