@@ -23540,19 +23540,19 @@ EOF;
             }
 
 
-            $call_date = date('Ymd', strtotime($notify['startTime']));
-
-            $call_bill_insert_data['sourceFrom'] = 'OKCC';
-            $call_bill_insert_data['session'] = $notify['session'];
-            $call_bill_insert_data['callee'] = $notify['callee'];
-            $call_bill_insert_data['callDate'] = $notify['startTime'];
-            $call_bill_insert_data['startTime'] = $notify['startTime'];
-            $call_bill_insert_data['timeLength'] = $notify['timeLength'];
-            $call_bill_insert_data['hangupCause'] = $notify['releaseCause'];
-
-            $call_bill = (new DK_CC_API_Call_Bill)->setTable('dk_cc_api_call_bill_' . $call_date);
-            $bool_cb = $call_bill->fill($call_bill_insert_data)->save();
-            if(!$bool_cb) throw new Exception("DK_CC_API_Call_Bill--insert--fail");
+//            $call_date = date('Ymd', strtotime($notify['startTime']));
+//
+//            $call_bill_insert_data['sourceFrom'] = 'OKCC';
+//            $call_bill_insert_data['session'] = $notify['session'];
+//            $call_bill_insert_data['callee'] = $notify['callee'];
+//            $call_bill_insert_data['callDate'] = $notify['startTime'];
+//            $call_bill_insert_data['startTime'] = $notify['startTime'];
+//            $call_bill_insert_data['timeLength'] = $notify['timeLength'];
+//            $call_bill_insert_data['hangupCause'] = $notify['releaseCause'];
+//
+//            $call_bill = (new DK_CC_API_Call_Bill)->setTable('dk_cc_api_call_bill_' . $call_date);
+//            $bool_cb = $call_bill->fill($call_bill_insert_data)->save();
+//            if(!$bool_cb) throw new Exception("DK_CC_API_Call_Bill--insert--fail");
 
 
 //            DB::commit();
