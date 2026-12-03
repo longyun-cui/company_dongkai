@@ -23519,8 +23519,8 @@ EOF;
 
 
 
-        // 启动数据库事务
-        DB::beginTransaction();
+//        // 启动数据库事务
+//        DB::beginTransaction();
         try
         {
 
@@ -23555,7 +23555,7 @@ EOF;
             if(!$bool_cb) throw new Exception("DK_CC_API_Call_Bill--insert--fail");
 
 
-            DB::commit();
+//            DB::commit();
 
             $return['result']['error'] = 0;
             $return['result']['msg'] = '';
@@ -23564,7 +23564,7 @@ EOF;
         }
         catch (Exception $e)
         {
-            DB::rollback();
+//            DB::rollback();
 //            $msg = '操作失败，请重试！';
             $msg = $e->getMessage();
 //            exit($e->getMessage());

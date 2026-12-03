@@ -47,7 +47,7 @@ class DK_API_PSY_Insert_Call_Bill_Job implements ShouldQueue
      *
      * @return void
      */
-    public function handle()
+    public function handle_v1()
     {
         $psy_id = $this->psy_id;
         $psy_record = DK_CC_API_Received_From_PSY::find($psy_id);
@@ -91,5 +91,53 @@ class DK_API_PSY_Insert_Call_Bill_Job implements ShouldQueue
             return;
         }
 
+    }
+    public function handle()
+    {
+        $time = time();
+
+        $psy_id = $this->psy_id;
+        $psy_record = DK_CC_API_Received_From_PSY::find($psy_id);
+        if (!$psy_record) return;
+        if (empty($psy_record->content)) return;
+
+        $content = json_decode($psy_record->content, true);
+        if (!$data_list = $content['data'] ?? []) return;
+
+        // 按日期分组
+        $grouped = [];
+        foreach ($data_list as $data) {
+            $call_date = date('Ymd', strtotime($data['start_stamp']));
+            $grouped[$call_date][] = [
+                'sourceFrom'  => 'PSY',
+                'session'     => $data['uuid'],
+                'callee'      => $data['telephone'],
+                'callDate'    => $data['start_stamp'],
+                'startTime'   => $data['start_stamp'],
+                'timeLength'  => $data['billsec'],
+                'hangupCause' => $data['hangup_cause'],
+                'created_at'  => $time,
+                'updated_at'  => $time,
+            ];
+        }
+
+        // 一个事务包所有分组的批量插入
+        DB::beginTransaction();
+        try {
+            foreach ($grouped as $call_date => $records) {
+                // 每 500 条一批，防止超 max_allowed_packet
+                foreach (array_chunk($records, 500) as $chunk) {
+                    $rows = DB::table('dk_cc_api_call_bill_' . $call_date)->insert($chunk);
+                    if (!$rows) {
+                        throw new Exception("DK_CC_API_Call_Bill_{$call_date}--insert--fail");
+                    }
+                }
+            }
+            DB::commit();
+        } catch (Exception $e) {
+            DB::rollback();
+            // 可以加日志：Log::error($e->getMessage());
+            return;
+        }
     }
 }

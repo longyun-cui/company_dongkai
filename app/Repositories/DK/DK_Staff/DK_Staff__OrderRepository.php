@@ -721,7 +721,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 10;
-        if($limit > 200) $limit = 200;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -1539,7 +1541,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 10;
-        if($limit > 200) $limit = 200;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -2021,7 +2025,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 10;
-        if($limit > 200) $limit = 200;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -3309,7 +3315,7 @@ class DK_Staff__OrderRepository {
         $me = $this->me;
 
         $id  = $post_data["id"];
-        $query = DK_Common__Order__Operation_Record::select('*')
+        $query = DK_Common__Order__Operation_Record::withTrashed()->select('*')
             ->with([
                 'creator'=>function($query) { $query->select(['id','name']); },
             ])
@@ -3332,6 +3338,9 @@ class DK_Staff__OrderRepository {
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 50;
 
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
+
         if(isset($post_data['order']))
         {
             $columns = $post_data['columns'];
@@ -3345,7 +3354,7 @@ class DK_Staff__OrderRepository {
         else $query->orderBy("id", "desc");
 
         if($limit == -1) $list = $query->get();
-        else $list = $query->skip($skip)->take($limit)->withTrashed()->get();
+        else $list = $query->skip($skip)->take($limit)->get();
 
         foreach ($list as $k => $v)
         {
@@ -3402,6 +3411,9 @@ class DK_Staff__OrderRepository {
         $skip = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 50;
 
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
+
         $list = [];
         foreach ($order_list as $k => $v)
         {
@@ -3429,7 +3441,7 @@ class DK_Staff__OrderRepository {
         $me = $this->me;
 
         $id  = $post_data["id"];
-        $query = DK_Common__Order__AI_Converted__Record::select('*')
+        $query = DK_Common__Order__AI_Converted__Record::withTrashed()->select('*')
             ->with([
                 'order_er'=>function($query) { $query->select(['*']); },
             ])
@@ -3442,6 +3454,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 50;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -3456,7 +3471,7 @@ class DK_Staff__OrderRepository {
         else $query->orderBy("id", "desc");
 
         if($limit == -1) $list = $query->get();
-        else $list = $query->skip($skip)->take($limit)->withTrashed()->get();
+        else $list = $query->skip($skip)->take($limit)->get();
 
         foreach ($list as $k => $v)
         {
@@ -3513,7 +3528,7 @@ class DK_Staff__OrderRepository {
         $me = $this->me;
 
         $id  = $post_data["id"];
-        $query = DK_Common__Order__AI_Inspected__Record::select('*')
+        $query = DK_Common__Order__AI_Inspected__Record::withTrashed()->select('*')
             ->with([
                 'order_er'=>function($query) { $query->select(['*']); },
             ])
@@ -3526,6 +3541,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 50;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -3540,7 +3558,7 @@ class DK_Staff__OrderRepository {
         else $query->orderBy("id", "desc");
 
         if($limit == -1) $list = $query->get();
-        else $list = $query->skip($skip)->take($limit)->withTrashed()->get();
+        else $list = $query->skip($skip)->take($limit)->get();
 
         foreach ($list as $k => $v)
         {
@@ -9622,7 +9640,9 @@ class DK_Staff__OrderRepository {
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 10;
-        if($limit > 200) $limit = 200;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
@@ -13287,6 +13307,9 @@ EOF;
         $draw  = isset($post_data['draw']) ? $post_data['draw'] : 1;
         $skip  = isset($post_data['start']) ? $post_data['start'] : 0;
         $limit = isset($post_data['length']) ? $post_data['length'] : 20;
+
+        // 限制最大条数，防止 -1 全表拉取
+        if($limit == -1 || $limit > 200) $limit = 200;
 
         if(isset($post_data['order']))
         {
