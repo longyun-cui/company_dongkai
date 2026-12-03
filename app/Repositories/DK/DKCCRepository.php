@@ -25011,13 +25011,14 @@ EOF;
         // ========== 1. 从 history 表拿到需要扫的表名 ==========
         $tables = DB::connection($server)
             ->table('tbl_cdr_table_history')
+            ->where('start_data_time', '<', $endTimestamp)
             ->where('last_data_time', '>=', $startTimestamp)
-            ->where('last_data_time', '<', $endTimestamp)
             ->where('modal', 'cdr_voice')
             ->pluck('table_name');
 
         if ($tables->isEmpty()) {
-            abort(404, '该时间段无话单数据');
+            dd('该时间段无话单数据');
+//            abort(404, '该时间段无话单数据');
         }
 
         $fileName = 'cdr_' . $post_data['date'] . '__'.  date('YmdHis') . '.csv';
