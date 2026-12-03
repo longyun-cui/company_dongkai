@@ -54,6 +54,36 @@ return [
             'engine' => null,
         ],
 
+        'okcc_1' => [
+            'driver' => 'mysql',
+            'host' => env('OKCC_1_DB_HOST', '127.0.0.1'),
+            'port' => env('OKCC_1_DB_PORT', '3306'),
+            'database' => env('OKCC_1_DB_DATABASE', 'forge'),
+            'username' => env('OKCC_1_DB_USERNAME', 'forge'),
+            'password' => env('OKCC_1_DB_PASSWORD', ''),
+            'unix_socket' => env('OKCC_1_DB_SOCKET', ''),
+            'charset' => 'utf8',
+            'collation' => 'utf8_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+            'engine' => null,
+        ],
+
+        'okcc_2' => [
+            'driver' => 'mysql',
+            'host' => env('OKCC_2_DB_HOST', '127.0.0.1'),
+            'port' => env('OKCC_2_DB_PORT', '3306'),
+            'database' => env('OKCC_2_DB_DATABASE', 'forge'),
+            'username' => env('OKCC_2_DB_USERNAME', 'forge'),
+            'password' => env('OKCC_2_DB_PASSWORD', ''),
+            'unix_socket' => env('OKCC_2_DB_SOCKET', ''),
+            'charset' => 'utf8',
+            'collation' => 'utf8_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'mysql_vos' => [
             'driver' => 'mysql',
             'host' => env('VOS_DB_HOST', '127.0.0.1'),

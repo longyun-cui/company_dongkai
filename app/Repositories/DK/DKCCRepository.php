@@ -24999,6 +24999,95 @@ EOF;
     }
 
 
+    public function v1__operate__okcc__call_bill__export($post_data)
+    {
+
+        $server = $post_data['server'];
+
+        $call_date = date('Y-m-d', strtotime($post_data['date']));
+        $startTimestamp = strtotime($call_date. ' 00:00:00');
+        $endTimestamp = strtotime($call_date. ' 23:59:59');
+
+        // ========== 1. 从 history 表拿到需要扫的表名 ==========
+        $tables = DB::connection($server)
+            ->table('tbl_cdr_table_history')
+            ->where('last_data_time', '>=', $startTimestamp)
+            ->where('last_data_time', '<', $endTimestamp)
+            ->where('modal', 'cdr_voice')
+            ->pluck('table_name');
+
+        if ($tables->isEmpty()) {
+            abort(404, '该时间段无话单数据');
+        }
+
+        $fileName = 'cdr_' . $post_data['date'] . '__'.  date('YmdHis') . '.csv';
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'X-Accel-Buffering'   => 'no',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
+        ];
+
+        $callback = function () use ($server, $tables, $startTimestamp, $endTimestamp) {
+            set_time_limit(0);
+            ignore_user_abort(true);
+
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['callee', 'start_time', 'time_len', 'hangup_cause']);
+
+            $batchSize = 5000;
+
+            // ========== 2. 逐表扫描 ==========
+            foreach ($tables as $table) {
+
+                // 先确认表存在（防止 history 有脏数据）
+                $exists = DB::connection($server)
+                    ->select("SHOW TABLES LIKE '{$table}'");
+                if (empty($exists)) {
+                    continue;
+                }
+
+                $lastId = 0;
+
+                while (true) {
+                    // ========== 3. 每张表内按主键分批 ==========
+                    $rows = DB::connection($server)
+                        ->table($table)
+                        ->where('id', '>', $lastId)
+                        ->whereBetween('start_time', [$startTimestamp, $endTimestamp])
+                        ->orderBy('id')
+                        ->limit($batchSize)
+                        ->get();
+
+                    if ($rows->isEmpty()) {
+                        break;
+                    }
+
+                    foreach ($rows as $row) {
+                        fputcsv($handle, [
+                            $row->callee,
+                            date('Y-m-d H:i:s', $row->start_time),
+                            $row->time_len,
+                            $row->release_part ?? ''
+                        ]);
+                    }
+
+                    $lastId = $rows->last()->id;
+                    flush();
+
+                    if (connection_aborted()) {
+                        break 2; // 用户断开，直接退出双层循环
+                    }
+                }
+            }
+
+            fclose($handle);
+        };
+
+        return Response::stream($callback, 200, $headers);
+    }
+
 
 
 }

@@ -1753,6 +1753,12 @@ class DKCCController extends Controller
         // 2026-12-01
         return $this->repo->v1_operate_call_bill__export(request()->all());
     }
+    // 【API】导出话单
+    public function operate__okcc__call_bill__export()
+    {
+        // 2026-12-03
+        return $this->repo->v1__operate__okcc__call_bill__export(request()->all());
+    }
 
 
 
