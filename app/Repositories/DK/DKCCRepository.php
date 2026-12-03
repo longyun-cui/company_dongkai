@@ -25069,7 +25069,7 @@ EOF;
                             $row->callee,
                             date('Y-m-d H:i:s', $row->start_time),
                             $row->time_len,
-                            $row->release_part ?? ''
+                            $row->call_result ?? ''
                         ]);
                     }
 
